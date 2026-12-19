@@ -1,11 +1,52 @@
 [
-  {"id": "overview", "title": "1. System Overview", "file": "01-overview.md"},
-  {"id": "consensus", "title": "2. v8 Consensus & KEL", "file": "02-v8-consensus.md"},
-  {"id": "cryptography", "title": "3. Post-Quantum Crypto", "file": "03-pq-crypto.md"},
-  {"id": "network", "title": "4. P2P Network", "file": "04-p2p-network.md"},
-  {"id": "tokens", "title": "5. Tokens & Permits", "file": "05-tokens-permits.md"},
-  {"id": "claims", "title": "6. Claims & Verifier", "file": "06-claims-verifier.md"},
-  {"id": "clients", "title": "7. Clients & Hardware", "file": "07-clients-hardware.md"},
-  {"id": "testing", "title": "8. Testing & Release", "file": "08-testing-release.md"},
-  {"id": "security", "title": "9. Security & Operations", "file": "09-security-operations.md"}
+  {
+    "id": "overview",
+    "title": "1. System Overview",
+    "file": "01-overview.md"
+  },
+  {
+    "id": "consensus",
+    "title": "2. v8 Consensus & KEL",
+    "file": "02-v8-consensus.md"
+  },
+  {
+    "id": "cryptography",
+    "title": "3. Post-Quantum Crypto",
+    "file": "03-pq-crypto.md"
+  },
+  {
+    "id": "network",
+    "title": "4. P2P Network",
+    "file": "04-p2p-network.md"
+  },
+  {
+    "id": "tokens",
+    "title": "5. Tokens & Permits",
+    "file": "05-tokens-permits.md"
+  },
+  {
+    "id": "claims",
+    "title": "6. Claims & Verifier",
+    "file": "06-claims-verifier.md"
+  },
+  {
+    "id": "clients",
+    "title": "7. Clients & Hardware",
+    "file": "07-clients-hardware.md"
+  },
+  {
+    "id": "testing",
+    "title": "8. Testing & Release",
+    "file": "08-testing-release.md"
+  },
+  {
+    "id": "security",
+    "title": "9. Security & Operations",
+    "file": "09-security-operations.md"
+  },
+  {
+    "id": "masternodes",
+    "title": "10. Masternode Fork Runbook",
+    "file": "10-masternode-operator.md"
+  }
 ]
