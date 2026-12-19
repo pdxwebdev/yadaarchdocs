@@ -26,11 +26,23 @@ ML-DSA-65 public key and authorized against the KEL/output rules.
 
 ## 2. Transaction & Rotation Data Model
 
+KEL commitment fields are authored at the **top level of the transaction**.
+Version 8 additionally nests rotation elements inside `rotations`; element 0
+mirrors the top-level KEL fields.
+
+| Level | Fields | Meaning |
+| --- | --- | --- |
+| Top-level `Transaction` | `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash`, `prev_public_key_hash` | The transaction's own KEL position and its next two key commitments |
+| Top-level `Transaction` | `inception_public_key_hash`, `counter` | KEL chain root/rotation metadata when present |
+| Top-level `Transaction` | `public_key`, `pq_public_key`, `transaction_signature` (`id` in JSON), `hash`, `version`, `time`, `inputs`, `outputs`, `fee`, `relationship`, `relationship_hash` | Transaction identity and signing envelope |
+| `rotations[0]` | `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash` | Must exactly mirror the top-level KEL fields |
+| `rotations[1+]` | Same three commitment fields plus `public_key` and `signature` | Each later fused step reveals its key and signs the transaction hash |
+
 ```mermaid
 classDiagram
     class Transaction {
       +int time
-      +str id
+      +str transaction_signature
       +str hash
       +int version
       +str public_key
@@ -39,9 +51,12 @@ classDiagram
       +str prerotated_key_hash
       +str twice_prerotated_key_hash
       +str prev_public_key_hash
+      +str inception_public_key_hash
       +int counter
       +Input[] inputs
       +Output[] outputs
+      +str relationship
+      +str relationship_hash
       +KELRotationElement[] rotations
       +to_dict()
       +expand_multi_rotation_events()
@@ -53,10 +68,22 @@ classDiagram
       +str public_key
       +str signature
     }
+    class Input {
+      +str signature
+      +str input_txn
+    }
+    class Output {
+      +str to
+      +float value
+    }
     Transaction "1" o-- "0..2" KELRotationElement : rotations
-    Transaction "1" o-- "*" Input
-    Transaction "1" o-- "*" Output
+    Transaction "1" o-- "*" Input : inputs
+    Transaction "1" o-- "*" Output : outputs
 ```
+
+In JSON, `transaction_signature` is serialized as `id`. The top-level KEL
+fields are required on both v7 and v8 transactions; a v8 transaction's
+`rotations[0]` is a nested copy of the same commitment triple.
 
 `MAX_ROTATIONS_PER_TXN = 2`. A fused v8 event has:
 
