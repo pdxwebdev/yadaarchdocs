@@ -18,9 +18,8 @@ class ArchDocsRootHandler(RequestHandler):
 HANDLERS = [
     (r"/archdocs", ArchDocsRootHandler),
     (
-        r"/archdocs/",
+        r"/archdocs/(.*)",
         StaticFileHandler,
         {"path": SITE_DIR, "default_filename": "index.html"},
     ),
-    (r"/archdocs/(.*)", StaticFileHandler, {"path": SITE_DIR}),
 ]
