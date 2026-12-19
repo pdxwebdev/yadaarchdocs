@@ -12,8 +12,8 @@ guide at `/archdocs/`.
 
 ## Usage
 
-Install/copy this repository into the node's `plugins/archdocs` directory. The
-node loads `plugins.archdocs.HANDLERS` and exposes the viewer at:
+Install/copy this repository into the node's `plugins/yadaarchdocs` directory. The
+node loads `plugins.yadaarchdocs.HANDLERS` and exposes the viewer at:
 
 ```text
 http://<node-host>:<port>/archdocs/
