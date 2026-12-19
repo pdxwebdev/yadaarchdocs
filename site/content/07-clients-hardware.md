@@ -120,6 +120,25 @@ sequenceDiagram
     Node-->>App: accepted / error
 ```
 
+## 5.1 Canonical v8 Transaction Shape in Clients
+
+Browser, password, and hardware-guided clients emit rotation-only v8 JSON: the
+transaction root carries no `public_key_hash`, `prerotated_key_hash`,
+`twice_prerotated_key_hash`, or `prev_public_key_hash`. Those four fields live
+on each `rotations[]` element, including `prev_public_key_hash` linking element
+*i* to element *i−1* (or the tip for element 0). A wallet PQ initialization or
+off-chain password branch step uses a single-element `rotations` array; fused
+KEL advances use two elements and sign `rotations[1]` with its revealed
+ML-DSA key.
+
+The JS/TS `buildAndSignPQV8Txn` helpers still accept legacy root-field inputs
+for compatibility, synthesize/link the rotation elements, and omit the root
+hashes from emitted v8 JSON. Their hash preimages match the Python node
+(`buildPQV8TxHash`); single-element rotations omit the duplicate rotation
+fragment, while fused two-element rotations preserve existing vectors.
+`Transaction.from_dict()` on the node accepts legacy root-field v8 documents
+for migration and rejects conflicting root/rotation values.
+
 ## 6. Local Node Wallet UI Deployment
 
 `yadakeyeventwallet/build.sh` runs `yarn build`, then:

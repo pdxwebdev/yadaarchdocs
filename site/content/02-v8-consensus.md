@@ -26,17 +26,16 @@ ML-DSA-65 public key and authorized against the KEL/output rules.
 
 ## 2. Transaction & Rotation Data Model
 
-KEL commitment fields are authored at the **top level of the transaction**.
-Version 8 additionally nests rotation elements inside `rotations`; element 0
-mirrors the top-level KEL fields.
+Version 7 keeps its original top-level KEL scalars. Version 8 is
+**rotation-only** in its wire/JSON schema: the transaction root is the signing
+envelope, and the four KEL hash fields live only inside `rotations[]` elements.
 
 | Level | Fields | Meaning |
 | --- | --- | --- |
-| Top-level `Transaction` | `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash`, `prev_public_key_hash` | The transaction's own KEL position and its next two key commitments |
-| Top-level `Transaction` | `inception_public_key_hash`, `counter` | KEL chain root/rotation metadata when present |
-| Top-level `Transaction` | `public_key`, `pq_public_key`, `transaction_signature` (`id` in JSON), `hash`, `version`, `time`, `inputs`, `outputs`, `fee`, `relationship`, `relationship_hash` | Transaction identity and signing envelope |
-| `rotations[0]` | `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash` | Must exactly mirror the top-level KEL fields |
-| `rotations[1+]` | Same three commitment fields plus `public_key` and `signature` | Each later fused step reveals its key and signs the transaction hash |
+| v7 top-level `Transaction` | `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash`, `prev_public_key_hash` | Legacy v7 KEL position and precommitments (unchanged) |
+| v8 top-level `Transaction` | `public_key`, `pq_public_key`, `transaction_signature` (`id` in JSON), `hash`, `version`, `time`, `inputs`, `outputs`, `fee`, `masternode_fee`, `relationship`, `relationship_hash`, `inception_public_key_hash`, `counter`, `rotations` | Envelope only; no top-level KEL hash scalars |
+| `rotations[i]` | `prev_public_key_hash`, `public_key_hash`, `prerotated_key_hash`, `twice_prerotated_key_hash` | KEL step and its link to the previous event/tip |
+| `rotations[i > 0]` | plus `public_key` and `signature` | Each later fused step reveals its key and signs the transaction hash |
 
 ```mermaid
 classDiagram
@@ -47,10 +46,6 @@ classDiagram
       +int version
       +str public_key
       +str pq_public_key
-      +str public_key_hash
-      +str prerotated_key_hash
-      +str twice_prerotated_key_hash
-      +str prev_public_key_hash
       +str inception_public_key_hash
       +int counter
       +Input[] inputs
@@ -62,6 +57,7 @@ classDiagram
       +expand_multi_rotation_events()
     }
     class KELRotationElement {
+      +str prev_public_key_hash
       +str public_key_hash
       +str prerotated_key_hash
       +str twice_prerotated_key_hash
@@ -76,20 +72,62 @@ classDiagram
       +str to
       +float value
     }
-    Transaction "1" o-- "0..2" KELRotationElement : rotations
+    Transaction "1" o-- "1..2" KELRotationElement : rotations
     Transaction "1" o-- "*" Input : inputs
     Transaction "1" o-- "*" Output : outputs
 ```
 
-In JSON, `transaction_signature` is serialized as `id`. The top-level KEL
-fields are required on both v7 and v8 transactions; a v8 transaction's
-`rotations[0]` is a nested copy of the same commitment triple.
+In JSON, `transaction_signature` is serialized as `id`. Canonical v8 JSON:
 
-`MAX_ROTATIONS_PER_TXN = 2`. A fused v8 event has:
+```json
+{
+  "version": 8,
+  "public_key": "<ML-DSA pub>",
+  "pq_public_key": "<ML-DSA pub>",
+  "id": "<ML-DSA tx signature>",
+  "inputs": [],
+  "outputs": [],
+  "fee": 0,
+  "masternode_fee": 0,
+  "inception_public_key_hash": "<root>",
+  "counter": 2,
+  "rotations": [
+    {
+      "prev_public_key_hash": "<tip>",
+      "public_key_hash": "<K1>",
+      "prerotated_key_hash": "<K2>",
+      "twice_prerotated_key_hash": "<K3>"
+    },
+    {
+      "prev_public_key_hash": "<K1>",
+      "public_key_hash": "<K2>",
+      "prerotated_key_hash": "<K3>",
+      "twice_prerotated_key_hash": "<K4>",
+      "public_key": "<K2 pub>",
+      "signature": "<K2 element signature>"
+    }
+  ]
+}
+```
 
-- `rotations[0]`: unconfirmed half (carries inputs, outputs, relationship).
-- `rotations[1]`: confirming half (empty inputs/outputs/relationship, reveals
-  `p1` and its ML-DSA signature).
+`Transaction.from_dict()` still accepts the transitional legacy root-field
+form on input and derives the internal scalar mirrors from `rotations[0]`
+(and fills missing per-element `prev_public_key_hash` links). If both root and
+rotation copies are present and disagree, deserialization rejects the
+transaction. `Transaction.to_dict()` always emits canonical rotation-only v8.
+
+`MAX_ROTATIONS_PER_TXN = 2`. A fused v8 event has two elements:
+
+- `rotations[0]`: unconfirmed half (`prev == tip`), carries the transaction
+  inputs, outputs and relationship.
+- `rotations[1]`: confirming half (`prev == rotations[0].public_key_hash`),
+  reveals `p1` and its ML-DSA signature; no separate outputs are needed.
+
+A single-element `rotations` array is valid for a standalone one-step v8 KEL
+event (for example hardware-wallet PQ inception or an off-chain password
+branch step). Its `prev_public_key_hash` is empty for inception or the
+previous tip for a confirming step. Empty `rotations` is only for non-KEL v8
+transactions such as coinbase and plain PQ spends.
 
 `expand_multi_rotation_events()` creates two legacy-shaped events:
 
@@ -117,9 +155,13 @@ sequenceDiagram
     Verifier->>Txn: recompute hash and verify both signatures
 ```
 
-The v8 hash appends `|pq:<pqPublicKey>|`; `rotations[1]` and any later element
-sign the same transaction hash. The first rotation is covered by the top-level
-transaction signature.
+The v8 hash preimage is unchanged for existing fused vectors: internally the
+four scalars are mirrored from `rotations[0]`, and `rotations_to_string` is
+appended for multi-element arrays. For a single-element rotation the element
+fields are already covered by the mirrored scalars, so no duplicate rotation
+fragment is appended. The hash appends `|pq:<pqPublicKey>|`; `rotations[1]`
+and any later element sign the same transaction hash. The first rotation is
+covered by the top-level transaction signature.
 
 ## 4. KEL Event Projection
 
@@ -183,7 +225,9 @@ flowchart LR
 
 The fused transaction is self-confirming: the confirming half is inside the
 same transaction. This is why the block event classifier treats a transaction
-with `rotations` as a confirming-capable KEL event.
+with `rotations` as a confirming-capable KEL event. Off-chain branch steps and
+hardware-wallet inception use the one-element rotation form instead and are
+classified by the normal KEL rules.
 
 ## 6. Block Selection and Reorg
 
