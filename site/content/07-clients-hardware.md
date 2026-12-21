@@ -1,5 +1,17 @@
 # Clients, Wallet UI, and Hardware Wallet
 
+
+> **Current v8 schema update (2026-12-20):** v8 transactions are flat rather
+> than rotation-array-based. The root carries the primary signer `public_key`
+> and KEL hashes (`prev_public_key_hash`, `public_key_hash`,
+> `prerotated_key_hash`, `twice_prerotated_key_hash`). The optional confirming
+> half uses `confirming_*` fields (including `confirming_public_key` and
+> `confirming_signature`), which are serialized as empty strings for
+> single-step events. `pq_public_key` and the `|pq:<key>|` hash suffix were
+> removed; PQ keys are carried in `public_key` (or branch relationship
+> `public_key`) and ML-DSA verification is selected when the key is 1952 bytes.
+> Sections below describe the earlier rotation-array design.
+
 ## 1. Client Inventory
 
 | Client | Repo | Role |
