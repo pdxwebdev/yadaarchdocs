@@ -107,15 +107,16 @@ flowchart TD
 The P2P mutual-auth key is derived from the node's KEL chain. At v8 transition:
 
 1. The final secp U/C pair commits `PQ0` and `PQ1`.
-2. The fused v8 successor (signed by `PQ0`) is confirmed by `PQ1` inside the
-   same transaction.
-3. Future auth uses `PQ1` as the current signer and commits `PQ2`, `PQ3`.
+2. The flat v8 successor (signed by `PQ0`) carries root fields p0→p1→p2→p3 and,
+   when present, the confirming half p1→p2→p3→p4 in `confirming_*` fields.
+3. Future auth uses `PQ1` (the confirming-half signer) as the current signer and
+   commits `PQ2`, `PQ3`.
 
 ```mermaid
 flowchart LR
     K["Secp KEL tip"] --> U["U: pre=K+1 twice=PQ0"]
     U --> C["C: pre=PQ0 twice=PQ1"]
-    C --> V["Fused v8: pkh=PQ0 pre=PQ1 twice=PQ2"]
+    C --> V["Flat v8: pkh=PQ0 pre=PQ1 twice=PQ2<br/>confirming pkh=PQ1 ..."]
     V --> P["P2P auth signer = PQ1"]
 ```
 

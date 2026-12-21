@@ -97,11 +97,11 @@ sequenceDiagram
 
     Client->>Tx: Build preimage and SHA-256 hash
     Client->>Tx: Sign hash with p0 ML-DSA private key
-    Client->>Tx: Sign hash with p1 rotation private key
+    Client->>Tx: Sign confirming hash with p1 rotation private key
     Client->>Node: POST /transaction [txn]
-    Node->>Node: Derive p0 address from pq_public_key
+    Node->>Node: Derive p0 address from public_key
     Node->>Node: Verify transaction id against hash and p0
-    Node->>Node: Verify rotations[1] signature with p1 public key
+    Node->>Node: Verify confirming_signature with p1 public key
     Node->>Node: Check KEL commitments + value + fork height
     Node-->>Client: accepted / error
 ```
@@ -115,18 +115,18 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Commitment: KEL inception / rotation
+    [*] --> Commitment: KEL inception / step
     Commitment --> Precommitted: pq key hash / pre key
-    Precommitted --> Revealed: next key revealed in rotation[1].public_key
-    Revealed --> Active: rotation accepted
-    Active --> Superseded: next fused rotation
+    Precommitted --> Revealed: next key revealed in confirming_public_key
+    Revealed --> Active: step accepted
+    Active --> Superseded: next flat v8 step
 ```
 
 `Transaction.pq_committed_public_key()` reconciles candidate keys across block,
 mempool, and batch history. Successor authorization accepts:
 
 - a previously observed top-level PQ key,
-- a revealed `rotations[i].public_key`, or
+- a revealed `confirming_public_key`, or
 - a precommitted hash/address (`prerotated_key_hash`, `twice_prerotated_key_hash`).
 
 Without precommitted-address recognition, a valid fused chain would incorrectly

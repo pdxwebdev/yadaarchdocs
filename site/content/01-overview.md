@@ -6,13 +6,23 @@ applications, hardware wallet, and release/test infrastructure.
 
 > Scope: YadaCoin v14 (Quadruple release), including immutable core tag
 > `v14.0.1`/`v14.0.2` and independently versioned plugins.
+>
+> **Current v8 schema update (2026-12-21):** v8 transactions are serialized
+> flat rather than rotation-array-based. The root carries the primary signer
+> `public_key` and KEL hashes
+> (`prev_public_key_hash`, `public_key_hash`, `prerotated_key_hash`,
+> `twice_prerotated_key_hash`). The optional confirming half uses `confirming_*`
+> fields (empty strings for single-step events). `pq_public_key` and the
+> `|pq:<key>|` hash suffix were removed; PQ keys are carried in `public_key`
+> (or branch relationship `public_key`) and ML-DSA verification is selected
+> when the key is 1952 bytes. Internal rotation elements are never serialized.
 
 ## 1. Release Themes
 
 | Theme | What changed |
 | --- | --- |
 | PQ transactions | Version 8 transactions are signed with ML-DSA-65; v7 secp transactions remain valid |
-| Fused KEL rotations | One v8 transaction carries an unconfirmed + confirming KEL event |
+| Flat v8 schema | Version 8 serialized root carries KEL hash fields directly; no rotations array, no `pq_public_key`, no `|pq:|` suffix |
 | P2P security | ML-DSA-65 auth and X25519 + ML-KEM-768 session keys at the v8 fork |
 | Custom tokens | Permits-only token model with a deterministic ledger and reorg rollback |
 | Verifier/claims | Credential claims, revocations, trust lists, and verifier carriers |
@@ -138,7 +148,7 @@ Key principles:
 | Constant | Height | Purpose |
 | --- | ---: | --- |
 | `KEL_PROTOCOL_REVERIFY_FORK` | 605075 | KEL protocol re-verification / index migration |
-| `KEL_MULTI_ROTATION_FORK` | 627000 | v8/PQ tx model, fused rotations, PQ auth |
+| `KEL_MULTI_ROTATION_FORK` | 627000 | v8/PQ flat tx model, ML-DSA auth |
 | `ML_KEM_FORK` | 627000 | Require ML-KEM-768 in P2P handshakes |
 | `KEL_ROTATION_PAIR_REMOVAL_FORK` | 1000000000 | Dormant future removal of legacy pair flow |
 
