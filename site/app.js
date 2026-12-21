@@ -1,4 +1,5 @@
 const state = { manifest: [], current: "overview", dark: true };
+const DOCS_VERSION = "1.0.7";
 
 const escapeHtml = (value) =>
   String(value)
@@ -53,7 +54,7 @@ async function loadPage(id) {
   document.getElementById("breadcrumb").textContent = item.title;
   const content = document.getElementById("content");
   content.innerHTML = "<p>Loading…</p>";
-  const response = await fetch(`content/${item.file}`);
+  const response = await fetch(`content/${item.file}?v=${DOCS_VERSION}`);
   if (!response.ok) {
     content.innerHTML = `<p>Failed to load ${escapeHtml(item.file)}</p>`;
     return;
@@ -85,7 +86,7 @@ async function init() {
   const saved = localStorage.getItem("archdocs-theme");
   if (saved) state.dark = saved !== "light";
   applyTheme();
-  const response = await fetch("content/manifest.json");
+  const response = await fetch(`content/manifest.json?v=${DOCS_VERSION}`);
   state.manifest = await response.json();
   document.getElementById("theme-toggle").addEventListener("click", () => {
     state.dark = !state.dark;
