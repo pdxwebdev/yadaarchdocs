@@ -176,4 +176,6 @@ branch.
   v8 fork.
 - `miningpool.py` and `/mine-block` return controlled errors if the node has no
   PQ signing key instead of unpacking `None`.
-- v8 coinbase is a plain flat v8 transaction with no KEL rotation fields.
+- v8 coinbase is a fused two-rotation flat v8 transaction with non-empty
+  precommitment fields (`public_key_hash`, `prerotated_key_hash`,
+  `twice_prerotated_key_hash`, and `confirming_*`) on the miner PQ chain.
